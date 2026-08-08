@@ -1,0 +1,6 @@
+{
+  "name": "PediPredict AI",
+  "description": "Pediatric Cooperation Predictor using AI-Powered Anxiety Assessment & Facial Emotion Analysis for Pediatric Dentists and Parents.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,80 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile for doctor, clinician, or staff",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "role": { "type": "string", "enum": ["doctor", "clinician", "staff"] },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["uid", "email", "role"]
+    },
+    "Patient": {
+      "title": "Patient",
+      "description": "Patient medical profile and history",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "age": { "type": "number" },
+        "gender": { "type": "string", "enum": ["Male", "Female", "Other"] },
+        "medicalHistory": { "type": "string" },
+        "riskLevel": { "type": "string", "enum": ["Low", "Moderate", "Severe"] },
+        "lastAssessmentDate": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["name", "age", "gender", "riskLevel"]
+    },
+    "Assessment": {
+      "title": "Assessment",
+      "description": "Anxiety assessment, GAD-7, emotion scan result and clinician notes",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "patientId": { "type": "string" },
+        "score": { "type": "number" },
+        "GAD7Result": { "type": "object" },
+        "anxietyPrediction": { "type": "object" },
+        "emotionScanResult": { "type": "object" },
+        "clinicianNotes": { "type": "string" },
+        "timestamp": { "type": "string" }
+      },
+      "required": ["patientId", "score"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Real-time communication message between staff/clinician and patient history",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "senderId": { "type": "string" },
+        "receiverId": { "type": "string" },
+        "message": { "type": "string" },
+        "timestamp": { "type": "string" }
+      },
+      "required": ["senderId", "receiverId", "message"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "User profile collection"
+    },
+    "/patients/{patientId}": {
+      "schema": { "$ref": "#/entities/Patient" },
+      "description": "Patient records collection"
+    },
+    "/assessments/{assessmentId}": {
+      "schema": { "$ref": "#/entities/Assessment" },
+      "description": "Assessment entries collection"
+    },
+    "/chat_messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Real-time chat messages collection"
+    }
+  }
+}
