@@ -69,7 +69,9 @@ export const PatientProvider: React.FC<{ children: React.ReactNode }> = ({ child
       user?.email,
       user?.uid,
       userProfile?.email,
-      userProfile?.uid
+      userProfile?.uid,
+      user?.email?.split('@')[0],
+      userProfile?.email?.split('@')[0]
     ]
       .filter(Boolean)
       .map((k) => String(k).toLowerCase().trim())
@@ -96,18 +98,34 @@ export const PatientProvider: React.FC<{ children: React.ReactNode }> = ({ child
       if (userKeys.size > 0) {
         // Filter Firestore patients strictly created by or assigned to this user
         const firestoreUserPatients = (firestoreData || []).filter((p) => {
+          if (p.docUserKeys && Array.isArray(p.docUserKeys) && p.docUserKeys.length > 0) {
+            for (const key of p.docUserKeys) {
+              if (userKeys.has(key.toLowerCase().trim())) return true;
+            }
+          }
           const pDentist = (p.dentistId || '').toLowerCase().trim();
           const pParent = (p.parentId || '').toLowerCase().trim();
           
           if (!pDentist && !pParent) return false;
-          
-          // Strict exact match comparison
           return userKeys.has(pDentist) || userKeys.has(pParent);
         });
 
-        // Merge Firestore patients with locally saved patients for this email
+        // Filter local patients to ensure no spillover from other user sessions
+        const validLocalPatients = localPatients.filter((p) => {
+          if (!p) return false;
+          if (p.docUserKeys && Array.isArray(p.docUserKeys)) {
+            for (const key of p.docUserKeys) {
+              if (userKeys.has(key.toLowerCase().trim())) return true;
+            }
+          }
+          const pDentist = (p.dentistId || '').toLowerCase().trim();
+          const pParent = (p.parentId || '').toLowerCase().trim();
+          return userKeys.has(pDentist) || userKeys.has(pParent);
+        });
+
+        // Merge Firestore patients with locally saved patients for this user
         const map = new Map<string, Patient>();
-        localPatients.forEach((p) => {
+        validLocalPatients.forEach((p) => {
           if (p && p.id) map.set(p.id, p);
         });
         firestoreUserPatients.forEach((p) => {
@@ -115,16 +133,18 @@ export const PatientProvider: React.FC<{ children: React.ReactNode }> = ({ child
         });
         combinedPatients = Array.from(map.values());
       } else {
-        combinedPatients = localPatients;
+        combinedPatients = [];
       }
 
       // Sort by creation date descending
       combinedPatients.sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
 
       setPatients(combinedPatients);
-      // Update local cache
+      // Update local cache for active email
       try {
-        localStorage.setItem(storageKeyPatients, JSON.stringify(combinedPatients));
+        if (activeEmail) {
+          localStorage.setItem(storageKeyPatients, JSON.stringify(combinedPatients));
+        }
       } catch (e) {}
 
       setLoading(false);
@@ -167,6 +187,7 @@ export const PatientProvider: React.FC<{ children: React.ReactNode }> = ({ child
     const fullPatientData = {
       ...patientData,
       dentistId: currentDentistId,
+      docUserKeys: Array.from(userKeys)
     };
 
     const newPatient: Patient = {
@@ -180,7 +201,9 @@ export const PatientProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setPatients((prev) => {
       const updated = [newPatient, ...prev];
       try {
-        localStorage.setItem(storageKeyPatients, JSON.stringify(updated));
+        if (activeEmail) {
+          localStorage.setItem(storageKeyPatients, JSON.stringify(updated));
+        }
       } catch (e) {}
       return updated;
     });

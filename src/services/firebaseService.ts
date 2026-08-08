@@ -120,17 +120,49 @@ export function subscribeToPatients(
       const list: Patient[] = [];
       snapshot.forEach((docSnap) => {
         const data = docSnap.data() || {};
+        
+        const rawKeys = new Set<string>();
+        const addKey = (val: any) => {
+          if (typeof val === 'string' && val.trim()) {
+            rawKeys.add(val.toLowerCase().trim());
+          }
+        };
+        addKey(data.dentistId);
+        addKey(data.dentist_id);
+        addKey(data.parentId);
+        addKey(data.parent_id);
+        addKey(data.userId);
+        addKey(data.user_id);
+        addKey(data.uid);
+        addKey(data.email);
+        addKey(data.userEmail);
+        addKey(data.user_email);
+        addKey(data.dentistEmail);
+        addKey(data.dentist_email);
+        addKey(data.parentEmail);
+        addKey(data.parent_email);
+        addKey(data.createdBy);
+        addKey(data.created_by);
+        addKey(data.doctorId);
+        addKey(data.doctor_id);
+        addKey(data.owner);
+        addKey(data.author);
+
+        const extractedDentistId = data.dentistId || data.dentist_id || data.userId || data.user_id || data.createdBy || data.created_by || data.doctorId || data.doctor_id || data.email || data.dentistEmail || data.dentist_email || data.userEmail || data.user_email || '';
+        const extractedParentId = data.parentId || data.parent_id || data.parentEmail || data.parent_email || '';
+
         const normalizedPatient: Patient = {
           id: docSnap.id || data.id || ('p' + Date.now()),
           name: data.name || data.patientName || data.patient_name || 'Unnamed Patient',
           age: Number(data.age || 0),
           gender: data.gender || 'Male',
-          parentId: data.parentId || data.parent_id || data.userId || data.user_id || data.parentEmail || data.parent_email || '',
-          dentistId: data.dentistId || data.dentist_id || data.userId || data.user_id || data.createdBy || data.created_by || data.doctorId || data.doctor_id || data.email || data.dentistEmail || data.dentist_email || '',
+          parentId: extractedParentId,
+          dentistId: extractedDentistId,
           notes: data.notes || '',
           riskLevel: parseRiskLevel(data.riskLevel || data.risk_level),
           lastAssessmentDate: data.lastAssessmentDate || data.createdAt || new Date().toISOString().split('T')[0],
-          createdAt: data.createdAt || data.created_at || new Date().toISOString().split('T')[0]
+          createdAt: data.createdAt || data.created_at || new Date().toISOString().split('T')[0],
+          docUserKeys: Array.from(rawKeys)
         };
         list.push(normalizedPatient);
       });
@@ -153,14 +185,27 @@ export async function addPatientToFirestore(patient: Omit<Patient, 'id'>): Promi
   const newId = 'p' + Date.now();
   try {
     const patientRef = doc(db, 'patients', newId);
-    const currentUid = auth.currentUser?.uid || auth.currentUser?.email || '';
+    const currentUid = auth.currentUser?.uid || '';
+    const currentEmail = (auth.currentUser?.email || patient.dentistId || '').toLowerCase().trim();
     const todayDate = new Date().toISOString().split('T')[0];
     const payload = {
       id: newId,
       name: patient.name || '',
       age: Number(patient.age || 0),
       gender: patient.gender || 'Male',
-      dentistId: patient.dentistId || currentUid,
+      dentistId: patient.dentistId || currentEmail || currentUid,
+      dentist_id: currentUid || currentEmail,
+      dentistEmail: currentEmail,
+      dentist_email: currentEmail,
+      userId: currentUid || currentEmail,
+      user_id: currentUid || currentEmail,
+      userEmail: currentEmail,
+      user_email: currentEmail,
+      email: currentEmail,
+      createdBy: currentUid || currentEmail,
+      created_by: currentUid || currentEmail,
+      doctorId: currentUid || currentEmail,
+      doctor_id: currentUid || currentEmail,
       parentId: patient.parentId || '',
       createdAt: patient.createdAt ? patient.createdAt.split('T')[0] : todayDate,
       lastAssessmentDate: patient.lastAssessmentDate ? patient.lastAssessmentDate.split('T')[0] : todayDate,

@@ -25,6 +25,7 @@ export interface Patient {
   notes: string;
   riskLevel?: RiskLevel;
   lastAssessmentDate?: string;
+  docUserKeys?: string[];
 }
 
 export interface EmotionScanResult {
