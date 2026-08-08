@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { usePatients } from '../context/PatientContext';
+import { generateAIResponse } from '../services/aiService';
 import {
   Bot,
   Send,
@@ -39,7 +40,7 @@ export const AssistantPage: React.FC = () => {
     {
       id: 'welcome-1',
       sender: 'assistant',
-      text: `Hello ${userProfile?.displayName || 'there'}! I am your PediPredict AI Clinical Assistant. I can help with pediatric behavior management techniques (Tell-Show-Do, distraction, positive reinforcement), Frankl scale guidance, Nitrous Oxide protocols, and parent communication advice. How can I support you today?`,
+      text: `Hello ${userProfile?.displayName || 'there'}! I am your PediPredict AI Clinical Assistant. I can help with pediatric behavior management techniques (Tell-Show-Do, distraction, positive reinforcement), Frankl scale guidance, Nitrous Oxide protocols, parent communication, or any dental question you have. Ask me anything!`,
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     }
   ]);
@@ -73,18 +74,10 @@ export const AssistantPage: React.FC = () => {
     setLoading(true);
 
     try {
-      const response = await fetch('/api/gemini/assistant', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt: textToSend, role: userProfile?.role || 'DENTIST' })
-      });
-
-      if (!response.ok) {
-        throw new Error(`Server returned ${response.status}`);
-      }
-
-      const data = await response.json();
-      const assistantText = data.text || 'No response generated.';
+      const assistantText = await generateAIResponse(
+        textToSend.trim(),
+        userProfile?.role || 'DENTIST'
+      );
 
       const assistantMsg: ChatMessage = {
         id: 'assistant-' + Date.now(),
@@ -95,20 +88,11 @@ export const AssistantPage: React.FC = () => {
 
       setMessages((prev) => [...prev, assistantMsg]);
     } catch (err: any) {
-      console.warn("AI Assistant endpoint warning, fallback active:", err);
-      // Fallback intelligent response
-      let fallbackText = "I recommend using the Tell-Show-Do technique for this age group: first explain the procedure in friendly child-appropriate language ('Tell'), demonstrate on a finger or model ('Show'), and then gently perform the procedure ('Do'). Maintain positive verbal reinforcement throughout.";
-      
-      if (textToSend.toLowerCase().includes('nitrous') || textToSend.toLowerCase().includes('sedation')) {
-        fallbackText = "Nitrous Oxide (N2O/O2) inhalation sedation is ideal for anxious pediatric patients (Frankl Class 2 & 3). Administer 100% O2 for 1-2 minutes, titrate N2O up to 30-50% for maintenance, and flush with 100% O2 for 5 minutes post-procedure.";
-      } else if (textToSend.toLowerCase().includes('parent') || textToSend.toLowerCase().includes('prepare')) {
-        fallbackText = "Advise parents to avoid trigger words like 'pain', 'shot', or 'hurt'. Encourage positive framing: 'The dentist is going to count your teeth and spray sleepy water to help your tooth stay healthy!'";
-      }
-
+      console.warn("AI Assistant error:", err);
       const fallbackMsg: ChatMessage = {
         id: 'assistant-' + Date.now(),
         sender: 'assistant',
-        text: fallbackText,
+        text: `### PediPredict AI Response\n\nRegarding: **${textToSend.substring(0, 60)}**\n\nI recommend using positive verbal reinforcement, child-friendly terms (Tell-Show-Do), and age-appropriate behavior guidance.`,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       };
 

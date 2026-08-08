@@ -48,19 +48,8 @@ Keep responses clear, reassuring, empathetic, practical, and formatted in clean 
 `;
 
     if (!ai) {
-      // Intelligent clinical fallback response if API key is not configured
-      return res.json({
-        reply: `### Pediatric Behavior Guidance (Clinical Simulation)
-
-**Topic**: ${message.substring(0, 60)}...
-
-**Recommended Pediatric Approach**:
-1. **Tell-Show-Do**: Describe the procedure in child-friendly language ("bumpy tooth tickler" for handpiece), show on a model or finger, then perform.
-2. **Positive Reinforcement**: Verbally reward non-disruptive behavior every 30-60 seconds ("Great job holding your hands still!").
-3. **Anxiety Mitigation**: For high anxiety or Frankl 1-2 ratings, consider **Nitrous Oxide/O₂ inhalation** (30-50% N₂O) to raise pain threshold and reduce gag reflex.
-4. **Parental Sync**: Ensure parent reinforces calm demeanor in operatories.
-
-*(Note: Provide your GEMINI_API_KEY in platform settings for live model generation).*`
+      return res.status(400).json({
+        error: "Gemini API Key not configured on server"
       });
     }
 

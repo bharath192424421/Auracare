@@ -87,7 +87,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, onSele
       </div>
 
       {/* Metric Cards Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {/* Total Children/Patients */}
         <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs hover:shadow-md transition-shadow">
           <div className="flex items-center justify-between">
@@ -120,21 +120,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, onSele
             <span className="text-xs font-medium text-slate-500">Frankl 1/2 History</span>
           </div>
           <p className="text-xs text-slate-500 mt-1">Requires behavior management</p>
-        </div>
-
-        {/* Total Assessments */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs hover:shadow-md transition-shadow">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Assessments Completed</span>
-            <div className="w-9 h-9 rounded-xl bg-cyan-50 text-cyan-600 flex items-center justify-center">
-              <Brain className="w-5 h-5" />
-            </div>
-          </div>
-          <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-2xl font-black text-slate-900">{assessments.length}</span>
-            <span className="text-xs font-medium text-amber-600">{mismatchesCount} Masked</span>
-          </div>
-          <p className="text-xs text-slate-500 mt-1">Questionnaire + Emotion Scan</p>
         </div>
 
         {/* Frankl Scale Class 1 & 2 */}

@@ -107,30 +107,33 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } catch (err: any) {
       console.warn("Firebase Auth Login notice:", err?.message);
       // Fallback to local persistent account store if Firebase Auth key is missing or offline
-      let localUsers: UserProfile[] = [];
+      let localUsers: any[] = [];
       try {
         const saved = localStorage.getItem('pedipredict_registered_users');
         if (saved) localUsers = JSON.parse(saved);
       } catch (e) {}
 
       const existing = localUsers.find((u) => u.email.toLowerCase() === cleanEmail);
-      const role: UserRole = existing?.role || (cleanEmail.includes('parent') ? 'PARENT' : 'DENTIST');
-      const name = existing?.displayName || (role === 'DENTIST' ? 'Dr. ' + cleanEmail.split('@')[0] : cleanEmail.split('@')[0]);
-      const deterministicUid = 'usr_' + cleanEmail.replace(/[^a-z0-9]/g, '_');
-
-      const profile: UserProfile = {
-        uid: existing?.uid || deterministicUid,
-        email: cleanEmail,
-        displayName: name,
-        role,
-        specialty: role === 'DENTIST' ? 'Pediatric Dentistry' : 'Parent/Guardian',
-        createdAt: existing?.createdAt || new Date().toISOString()
-      };
-
       if (!existing) {
-        localUsers.push(profile);
+        throw new Error('User account not found. Please register first.');
+      }
+
+      if (existing.password && existing.password !== pass) {
+        throw new Error('Incorrect password. Please verify your credentials.');
+      } else if (!existing.password) {
+        // Retroactively save password if missing from previous version
+        existing.password = pass;
         localStorage.setItem('pedipredict_registered_users', JSON.stringify(localUsers));
       }
+
+      const profile: UserProfile = {
+        uid: existing.uid,
+        email: existing.email,
+        displayName: existing.displayName,
+        role: existing.role,
+        specialty: existing.specialty || (existing.role === 'DENTIST' ? 'Pediatric Dentistry' : 'Parent/Guardian'),
+        createdAt: existing.createdAt || new Date().toISOString()
+      };
 
       setUserProfile(profile);
       setEmailVerified(true);
@@ -175,9 +178,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       // Also cache in local registry
       try {
         const saved = localStorage.getItem('pedipredict_registered_users');
-        const localUsers: UserProfile[] = saved ? JSON.parse(saved) : [];
+        const localUsers: any[] = saved ? JSON.parse(saved) : [];
         if (!localUsers.some(u => u.email.toLowerCase() === cleanEmail)) {
-          localUsers.push(profile);
+          localUsers.push({ ...profile, password: pass });
           localStorage.setItem('pedipredict_registered_users', JSON.stringify(localUsers));
         }
       } catch (e) {}
@@ -194,37 +197,48 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       localStorage.removeItem('pedipredict_demo_user');
     } catch (err: any) {
       console.warn("Firebase Auth Signup notice:", err?.message);
+      
       // Fallback persistent registration
-      const profile: UserProfile = {
-        uid: deterministicUid,
-        email: cleanEmail,
-        displayName: name,
-        role,
-        specialty: role === 'DENTIST' ? 'Pediatric Dentistry' : 'Parent/Guardian',
-        createdAt: new Date().toISOString()
-      };
-
       try {
         const saved = localStorage.getItem('pedipredict_registered_users');
-        const localUsers: UserProfile[] = saved ? JSON.parse(saved) : [];
-        const filtered = localUsers.filter(u => u.email.toLowerCase() !== cleanEmail);
-        filtered.push(profile);
-        localStorage.setItem('pedipredict_registered_users', JSON.stringify(filtered));
-      } catch (e) {}
+        const localUsers: any[] = saved ? JSON.parse(saved) : [];
+        if (localUsers.some(u => u.email.toLowerCase() === cleanEmail)) {
+          throw new Error('This email address is already registered.');
+        }
 
-      setUserProfile(profile);
-      setEmailVerified(true);
-      setIsDemoUser(true);
-      const sessionData = { profile, emailVerified: true };
-      localStorage.setItem('pedipredict_demo_user', JSON.stringify(sessionData));
-      setUser({
-        uid: profile.uid,
-        email: cleanEmail,
-        displayName: name,
-        emailVerified: true,
-      } as unknown as User);
+        const profile: UserProfile = {
+          uid: deterministicUid,
+          email: cleanEmail,
+          displayName: name,
+          role,
+          specialty: role === 'DENTIST' ? 'Pediatric Dentistry' : 'Parent/Guardian',
+          createdAt: new Date().toISOString()
+        };
 
-      saveUserProfile(profile).catch(() => {});
+        const profileWithPass = {
+          ...profile,
+          password: pass
+        };
+
+        localUsers.push(profileWithPass);
+        localStorage.setItem('pedipredict_registered_users', JSON.stringify(localUsers));
+
+        setUserProfile(profile);
+        setEmailVerified(true);
+        setIsDemoUser(true);
+        const sessionData = { profile, emailVerified: true };
+        localStorage.setItem('pedipredict_demo_user', JSON.stringify(sessionData));
+        setUser({
+          uid: profile.uid,
+          email: cleanEmail,
+          displayName: name,
+          emailVerified: true,
+        } as unknown as User);
+
+        saveUserProfile(profile).catch(() => {});
+      } catch (localSignupErr: any) {
+        throw new Error(localSignupErr.message || 'Error creating account. Please try again.');
+      }
       return;
     } finally {
       setLoading(false);

@@ -51,12 +51,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPath, onNavigate, isOpe
       badge: 'Step 2'
     },
     {
-      id: '/result',
-      label: 'Prediction & Frankl Scale',
-      icon: FileCheck2,
-      badge: 'Result'
-    },
-    {
       id: '/analytics',
       label: 'Analytics & Reports',
       icon: BarChart3,

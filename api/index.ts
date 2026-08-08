@@ -21,7 +21,8 @@ app.get(["/api/health", "/health"], (req, res) => {
 
 app.post(["/api/gemini/assistant", "/gemini/assistant"], async (req, res) => {
   try {
-    const { message, role, patientContext } = req.body;
+    const { message, prompt, role, patientContext } = req.body;
+    const userQuery = message || prompt || "";
     const ai = getGeminiAI();
 
     const systemInstruction = `
@@ -39,21 +40,21 @@ Keep responses clear, reassuring, empathetic, practical, and formatted in clean 
 `;
 
     if (!ai) {
-      return res.json({
-        reply: `### Pediatric Behavior Guidance (Clinical Simulation)\n\n**Topic**: ${message ? message.substring(0, 60) : 'General Guidance'}...\n\n**Recommended Pediatric Approach**:\n1. **Tell-Show-Do**: Describe the procedure in child-friendly language ("bumpy tooth tickler" for handpiece), show on a model or finger, then perform.\n2. **Positive Reinforcement**: Verbally reward non-disruptive behavior every 30-60 seconds ("Great job holding your hands still!").\n3. **Anxiety Mitigation**: For high anxiety or Frankl 1-2 ratings, consider **Nitrous Oxide/O₂ inhalation** (30-50% N₂O) to raise pain threshold and reduce gag reflex.\n4. **Parental Sync**: Ensure parent reinforces calm demeanor in operatories.\n\n*(Note: Provide your GEMINI_API_KEY in platform settings for live model generation).*`
+      return res.status(400).json({
+        error: "Gemini API Key not configured on server"
       });
     }
 
     const response = await ai.models.generateContent({
       model: "gemini-2.5-flash",
-      contents: message,
+      contents: userQuery,
       config: {
         systemInstruction,
         temperature: 0.7,
       }
     });
 
-    res.json({ reply: response.text });
+    res.json({ reply: response.text, text: response.text });
   } catch (err: any) {
     console.error("Gemini API error:", err);
     res.status(500).json({

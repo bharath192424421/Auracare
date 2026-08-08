@@ -10,7 +10,8 @@ import {
   Copy,
   Check,
   Stethoscope,
-  HeartHandshake
+  HeartHandshake,
+  Sparkles
 } from 'lucide-react';
 
 export const SettingsPage: React.FC = () => {
@@ -25,6 +26,9 @@ export const SettingsPage: React.FC = () => {
   const [storageBucket, setStorageBucket] = useState(stored.storageBucket || '');
   const [messagingSenderId, setMessagingSenderId] = useState(stored.messagingSenderId || '');
   const [appId, setAppId] = useState(stored.appId || '');
+
+  // Gemini API Key state
+  const [geminiKey, setGeminiKey] = useState(localStorage.getItem('pedipredict_gemini_key') || '');
 
   const [copied, setCopied] = useState(false);
 
@@ -64,13 +68,19 @@ export const SettingsPage: React.FC = () => {
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const handleSaveGeminiKey = (e: React.FormEvent) => {
+    e.preventDefault();
+    localStorage.setItem('pedipredict_gemini_key', geminiKey.trim());
+    addToast('success', 'Gemini Key Saved', 'Gemini AI API Key has been saved to your local session.');
+  };
+
   return (
     <div className="p-4 sm:p-6 md:p-8 space-y-8 max-w-5xl mx-auto">
       {/* Header */}
       <div>
         <h1 className="text-2xl font-black text-slate-900 tracking-tight">System & Profile Settings</h1>
         <p className="text-xs text-slate-500 mt-1">
-          Manage user profile role and Firebase backend project credentials
+          Manage user profile role and Firebase backend/Gemini API integration credentials
         </p>
       </div>
 
@@ -107,6 +117,48 @@ export const SettingsPage: React.FC = () => {
             </span>
           </div>
         </div>
+      </div>
+
+      {/* Gemini AI Integration */}
+      <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-xs space-y-6">
+        <div>
+          <h2 className="text-base font-bold text-slate-900 flex items-center gap-2 border-b border-slate-100 pb-3">
+            <Sparkles className="w-5 h-5 text-teal-600" />
+            <span>Gemini AI Configuration</span>
+          </h2>
+          <p className="text-xs text-slate-500 mt-1">
+            Configure your custom Gemini API key to enable fully dynamic pediatric behavior recommendations and dentist assistant chat.
+          </p>
+        </div>
+
+        <form onSubmit={handleSaveGeminiKey} className="space-y-4 text-xs">
+          <div>
+            <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+              Gemini API Key
+            </label>
+            <input
+              type="password"
+              value={geminiKey}
+              onChange={(e) => setGeminiKey(e.target.value)}
+              placeholder="AIzaSy..."
+              className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono text-xs focus:outline-none focus:border-teal-500"
+            />
+          </div>
+
+          <div className="pt-2 flex items-center justify-between border-t border-slate-100">
+            <span className="text-[10px] text-slate-400 font-bold">
+              {geminiKey ? 'Custom Gemini Key Saved' : 'No Gemini Key saved (using client-side dynamic simulator)'}
+            </span>
+
+            <button
+              type="submit"
+              className="px-5 py-2 bg-gradient-to-r from-teal-500 to-cyan-500 text-slate-950 font-black text-xs rounded-xl shadow-md transition-all flex items-center gap-2"
+            >
+              <Save className="w-4 h-4" />
+              <span>Save Gemini Key</span>
+            </button>
+          </div>
+        </form>
       </div>
 
       {/* Firebase Backend Integration Manager */}
@@ -193,7 +245,7 @@ export const SettingsPage: React.FC = () => {
               </label>
               <input
                 type="text"
-                value={messagingSenderId}
+                value={apiKey ? messagingSenderId : ''}
                 onChange={(e) => setMessagingSenderId(e.target.value)}
                 placeholder="1029384756"
                 className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono text-xs focus:outline-none focus:border-teal-500"
